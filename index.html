@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Artesanato de Rhodes · Oliver &amp; Aline</title>
+<meta name="claude:search" content="Balcão de encomendas do Artesanato de Rhodes, de Oliver e Aline, para um roleplay de faroeste (estilo Red Dead). Calcula materiais, tempo, EXP e preço mínimo ou máximo de componentes e itens de artesanato (câmera, bússola, mochila, acampamento, arco) e registra encomendas com cliente, postal, observações e data de entrega. Visual de papel envelhecido do Velho Oeste.">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Rye&family=Special+Elite&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#d8c59a;--card:#f4e9cd;--text:#2a1b10;--muted:#6b563d;--line:#a98a58;--accent:#7b1e17;--accent-text:#f6e9c8;--danger:#9a2a20;--brass:#a8762a;--head:"Rye",Georgia,serif;--body:"IM Fell English",Georgia,"Times New Roman",serif;--type:"Special Elite","Courier New",monospace;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#150f0a;--card:#261a11;--text:#ecdcb8;--muted:#b39c73;--line:#6a4b2a;--accent:#c9973f;--accent-text:#1b1209;--danger:#e58a76;--brass:#c9973f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#150f0a;--card:#261a11;--text:#ecdcb8;--muted:#b39c73;--line:#6a4b2a;--accent:#c9973f;--accent-text:#1b1209;--danger:#e58a76;--brass:#c9973f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:820px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 14px}
+h2{font-size:1.05rem;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;padding:10px 12px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
+textarea{resize:vertical;min-height:64px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}.row>div{flex:1;min-width:150px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 14px}
+button.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
+button.link{border:0;background:none;color:var(--danger);padding:4px 8px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.tabs{display:flex;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 16px;color:var(--muted);white-space:nowrap}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+td.w{white-space:normal;min-width:170px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.big{font-size:1.2rem;font-weight:700}
+.muted{color:var(--muted);font-size:.9rem}
+.stats{display:flex;gap:24px;flex-wrap:wrap;margin:14px 0 6px}
+.stats b{font-size:1.15rem}
+#status{font-size:.9rem;margin-top:8px;min-height:1.3em}
+/* Tema Velho Oeste */
+body{font-family:var(--body);font-size:18px;background-image:radial-gradient(ellipse at 50% 0,rgba(255,236,190,.25),transparent 65%),repeating-linear-gradient(0deg,rgba(80,50,15,.05) 0 1px,transparent 1px 4px);background-attachment:fixed}
+.mast{position:relative;text-align:center;padding:22px 12px 14px;margin:4px 4px 22px;border:2px solid var(--line);outline:1px solid var(--line);outline-offset:4px;background:var(--card);box-shadow:0 6px 18px rgba(40,20,5,.25)}
+.mast .est{font-family:var(--type);letter-spacing:.25em;text-transform:uppercase;font-size:.72rem;color:var(--muted)}
+.mast h1{font-family:var(--head);font-weight:400;font-size:clamp(1.7rem,6vw,2.6rem);line-height:1.1;margin:8px 0 4px;color:var(--accent);text-shadow:1px 1px 0 rgba(0,0,0,.15)}
+.mast .sub{font-style:italic;font-size:1.15rem}
+.mast .orn{color:var(--brass);letter-spacing:.4em;margin:6px 0 2px}
+.mast .tag{font-family:var(--type);font-size:.8rem;color:var(--muted);margin:0}
+.seal{position:absolute;top:10px;right:12px;width:64px;height:64px;transform:rotate(8deg);filter:drop-shadow(1px 2px 2px rgba(0,0,0,.35))}
+@media (max-width:560px){.seal{display:none}}
+h2{font-family:var(--head);font-weight:400;font-size:1.1rem;color:var(--accent);padding-bottom:6px;border-bottom:2px double var(--line)}
+.card{border:2px solid var(--line);border-radius:3px;box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 4px var(--line),0 4px 12px rgba(40,20,5,.18)}
+label{font-family:var(--type);text-transform:uppercase;letter-spacing:.08em;font-size:.72rem}
+input,select,textarea{font-family:var(--body);font-size:1.05rem;border:1px solid var(--line);border-radius:2px;background:color-mix(in srgb,var(--bg) 55%,var(--card));color:var(--text)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brass);outline-offset:1px}
+button{font-family:var(--type);border-radius:2px;border:1px solid var(--line)}
+button.primary{border:2px solid var(--brass);letter-spacing:.06em;text-transform:uppercase;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+button.primary:active{transform:translateY(1px);box-shadow:none}
+.tabs{border-bottom:2px solid var(--line)}
+.tabs button{font-family:var(--head);font-size:1rem;border:2px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;background:color-mix(in srgb,var(--bg) 70%,var(--card));color:var(--muted);padding:8px 16px}
+.tabs button.on{background:var(--card);color:var(--accent);font-weight:400}
+th{font-family:var(--type);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-bottom:2px solid var(--line)}
+td{border-bottom:1px dotted var(--line)}
+td.big,.stats b{font-family:var(--type);color:var(--accent)}
+.stats b{font-size:1.25rem}
+footer{text-align:center;font-family:var(--type);font-size:.78rem;color:var(--muted);margin-top:24px;line-height:1.8}
+footer .orn{color:var(--brass);letter-spacing:.4em}
+.cadeia{display:grid;gap:10px;margin:10px 0 4px}
+.bloco{border:1px solid var(--line);border-left:4px solid var(--accent);padding:8px 12px;background:color-mix(in srgb,var(--bg) 35%,var(--card))}
+.bloco.final{border-left-color:var(--brass)}
+.bloco h3{margin:0;font-size:1.05rem;font-family:var(--head);font-weight:400;color:var(--accent)}
+.bloco .info{font-size:.85rem;color:var(--muted)}
+.bloco ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.bloco li{font-family:var(--type);font-size:.85rem;border:1px solid var(--line);padding:2px 8px;border-radius:2px}
+.bloco li.comp{border-color:var(--brass);color:var(--brass)}
+[hidden]{display:none!important}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<main>
+  <header class="mast">
+    <svg class="seal" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="37" style="fill:var(--accent)"/><circle cx="40" cy="40" r="31" style="fill:none;stroke:var(--accent-text);stroke-width:1.5;stroke-dasharray:3 3"/><text x="40" y="47" text-anchor="middle" font-family="Rye,serif" font-size="20" style="fill:var(--accent-text)">O&amp;A</text></svg>
+    <div class="est">★ Rhodes · Lemoyne ★</div>
+    <h1>Artesanato de Rhodes</h1>
+    <div class="sub">Oliver &amp; Aline, proprietários</div>
+    <div class="orn" aria-hidden="true">— ✦ —</div>
+    <p class="tag">Encomendas feitas à mão · Materiais, preços e prazos</p>
+  </header>
+  <div id="userbar" class="muted" hidden style="text-align:right;margin:-8px 4px 12px">Conta: <span id="quem"></span> · <button id="sair" class="link" style="color:var(--accent)">Sair</button></div>
+  <section class="card" id="auth">
+    <h2>Entrar no balcão</h2>
+    <div class="row">
+      <div><label for="email">E-mail</label><input id="email" type="email" autocomplete="email"></div>
+      <div><label for="senha">Senha (mínimo 6 caracteres)</label><input id="senha" type="password" autocomplete="current-password"></div>
+    </div>
+    <button class="primary" id="btnEntrar">Entrar</button> <button id="btnCriar">Criar conta</button>
+    <div id="authMsg" class="muted" style="margin-top:8px"></div>
+  </section>
+  <div id="app" hidden>
+  <nav class="tabs">
+    <button class="on" data-tab="Componentes">Componentes</button>
+    <button data-tab="Artesanato">Artesanato</button>
+    <button data-tab="ped">Livro de Pedidos <span id="cnt"></span></button>
+  </nav>
+
+  <div id="tab-calc">
+    <section class="card">
+      <div class="row">
+        <div><label for="item">Item</label><select id="item"></select></div>
+        <div><label for="qtd">Quantidade</label><input id="qtd" type="number" min="1" step="1" value="1000" inputmode="numeric"></div>
+        <div><label for="modo">Informar em</label><select id="modo"><option value="itens">Itens desejados</option><option value="crafts">Número de crafts</option></select></div>
+        <div><label for="tipoPreco">Preço</label><select id="tipoPreco"><option value="min">Mínimo (+30%)</option><option value="max">Máximo (+50%)</option></select></div>
+      </div>
+      <div class="chips">
+        <button data-q="1">1</button><button data-q="10">10</button><button data-q="100">100</button><button data-q="500">500</button><button data-q="1000">1.000</button>
+      </div>
+      <p class="muted" id="receita" style="margin:12px 0 0"></p>
+    </section>
+
+    <section class="card">
+      <h2>Componentes dependentes</h2>
+      <p class="muted" id="resumoCadeia"></p>
+      <div class="cadeia" id="cadeia"></div>
+      <h2 style="margin-top:18px">Matéria-prima necessária</h2>
+      <div class="wrap"><table>
+        <thead><tr><th>Material</th><th class="n">Quantidade</th></tr></thead>
+        <tbody id="mats"></tbody>
+      </table></div>
+      <h2 style="margin-top:18px">Etapas da oficina</h2>
+      <div class="wrap"><table>
+        <thead><tr><th>Item</th><th class="n">Precisa</th><th class="n">Crafts</th><th class="n">Produz</th><th class="n">Sobra</th></tr></thead>
+        <tbody id="steps"></tbody>
+      </table></div>
+      <div class="stats">
+        <div class="muted">Tempo total<br><b id="tempo">—</b></div>
+        <div class="muted">EXP total<br><b id="exp">—</b></div>
+        <div class="muted">Preço unitário<br><b id="unit">—</b></div>
+        <div class="muted">Valor total<br><b id="total">—</b></div>
+      </div>
+      <p class="muted" id="faixa"></p>
+      <p class="muted">Tempo somado de todos os crafts em sequência, com o tempo da receita em mm:ss.</p>
+    </section>
+
+    <section class="card">
+      <h2>Ficha da encomenda</h2>
+      <div class="row">
+        <div><label for="cliente">Cliente</label><input id="cliente" type="text" maxlength="60"></div>
+        <div><label for="postal">Postal do cliente</label><input id="postal" type="text" maxlength="30"></div>
+        <div><label for="entrega">Data de entrega</label><input id="entrega" type="date"></div>
+      </div>
+      <div class="row"><div><label for="obs">Observações</label><textarea id="obs" maxlength="500"></textarea></div></div>
+      <button class="primary" id="salvar">Registrar encomenda</button><div id="status" class="muted"></div>
+    </section>
+
+    <section class="card">
+      <h2 id="tituloReceitas">Receitas</h2>
+      <div class="wrap"><table>
+        <thead><tr><th>Item</th><th>Materiais</th><th class="n">Rende</th><th class="n">Tempo</th><th class="n">EXP</th><th class="n">Mín.</th><th class="n">Máx.</th></tr></thead>
+        <tbody id="lista"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <div id="tab-ped" hidden>
+    <section class="card">
+      <h2>Livro de encomendas</h2>
+      <label id="adminbox" hidden style="margin-bottom:10px"><input type="checkbox" id="verTodos" style="width:auto"> Mostrar pedidos de todos os clientes (administrador)</label>
+      <div id="vazio" class="muted">Carregando pedidos…</div>
+      <div class="wrap"><table id="tabela" hidden>
+        <thead><tr><th>Entrega</th><th>Item</th><th>Cliente</th><th class="n">Qtd</th><th class="n">Valor</th><th>Materiais brutos</th><th>Observações</th><th></th></tr></thead>
+        <tbody id="pedidos"></tbody>
+      </table></div>
+    </section>
+    <section class="card" id="totalcard" hidden>
+      <h2>Total de todos os pedidos</h2>
+      <p class="muted" id="totalvalor"></p>
+      <div class="wrap"><table><tbody id="totais"></tbody></table></div>
+    </section>
+  </div>
+</div>
+  <footer>
+    <div class="orn" aria-hidden="true">★ ★ ★</div>
+    Artesanato de Rhodes · Oliver &amp; Aline<br>Trabalho honesto, feito à mão, entregue no prazo.
+  </footer>
+</main>
+
+<script>
+const fmt = n => n.toLocaleString("pt-BR");
+const money = n => "$" + n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const $ = id => document.getElementById(id);
+const el = (tag, txt, cls) => { const e = document.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
+const tempoFmt = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + "h " : "") + (h || m ? m + "min " : "") + x + "s"; };
+const mmss = s => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+const dataBR = d => d ? d.split("-").reverse().join("/") : "—";
+const ptSort = (a, b) => a.localeCompare(b, "pt-BR");
+
+// c = categoria, y = rende, t = tempo (s), xp = EXP por craft, m = materiais por craft, p = [preço mínimo, preço máximo]
+const R = {
+  "Barbante": { c: "Componentes", y: 3, t: 10, xp: 10, m: { "Fibra": 6, "Algodão": 3 }, p: [1.05, 1.25] },
+  "Tecido Reforçado": { c: "Componentes", y: 3, t: 10, xp: 10, m: { "Algodão": 4, "Lã": 2, "Fibra": 2 }, p: [2.70, 3.10] },
+  "Saco para Ração": { c: "Componentes", y: 6, t: 10, xp: 10, m: { "Tecido Reforçado": 1, "Barbante": 1, "Fibra": 4 }, p: [1.30, 1.50] },
+  "Caixote": { c: "Componentes", y: 2, t: 10, xp: 10, m: { "Tábua": 4, "Parafuso": 2 }, p: [1.90, 2.30] },
+  "Caixa de Munição Vazia": { c: "Componentes", y: 1, t: 10, xp: 10, m: { "Tábua": 2, "Parafuso": 1 }, p: [1.90, 2.10] },
+  "Cabo de Ferramenta": { c: "Componentes", y: 2, t: 10, xp: 10, m: { "Madeira Macia": 3, "Fibra": 2 }, p: [1.10, 1.30] },
+  "Cabo Reforçado": { c: "Componentes", y: 1, t: 12, xp: 12, m: { "Madeira Dura": 2, "Tira de Couro": 1 }, p: [1.90, 2.15] },
+  "Tira de Couro": { c: "Componentes", y: 4, t: 10, xp: 10, m: { "Pele Curtida de Cervo": 1 }, p: [0.65, 0.75] },
+  "Acabamento de Arma": { c: "Componentes", y: 1, t: 15, xp: 15, m: { "Tábua": 5, "Verniz": 3, "Tira de Couro": 2 }, p: [20, 23] },
+  "Lente Polida": { c: "Componentes", y: 2, t: 14, xp: 14, m: { "Minério de Quartzo": 2, "Argila": 1 }, p: [1.05, 1.20] },
+  "Garrafa Vazia": { c: "Componentes", y: 35, t: 10, xp: 10, m: { "Minério de Quartzo": 4, "Argila": 2, "Minério de Carvão": 2 }, p: [0.20, 0.30] },
+  "Verniz": { c: "Componentes", y: 4, t: 14, xp: 14, m: { "Própolis": 5, "Mel": 2, "Minério de Carvão": 2, "Argila": 2 }, p: [2.50, 2.90] },
+  "Cola Artesanal": { c: "Componentes", y: 4, t: 12, xp: 12, m: { "Milho": 4, "Trigo": 4, "Água": 1 }, p: [1.00, 1.10] },
+  "Embalagem Plástica": { c: "Componentes", y: 50, t: 20, xp: 20, m: { "Fibra": 12, "Banha de Porco": 3, "Minério de Carvão": 2 }, p: [0.20, 0.20] },
+
+  "Bússola": { c: "Artesanato", y: 1, t: 20, xp: 20, m: { "Lingote de Cobre": 2, "Lingote de Ferro": 1, "Lente Polida": 1 }, p: [14, 16] },
+  "Câmera Simples": { c: "Artesanato", y: 1, t: 30, xp: 30, m: { "Lingote de Cobre": 2, "Lente Polida": 1, "Tira de Couro": 2, "Tecido Reforçado": 1, "Parafuso": 2 }, p: [25, 35] },
+  "Câmera Avançada": { c: "Artesanato", y: 1, t: 45, xp: 45, m: { "Câmera Simples": 1, "Lingote de Cobre": 2, "Lingote de Prata": 1, "Lente Polida": 2, "Tecido Reforçado": 1 }, p: [45, 55] },
+  "Arco Padrão": { c: "Artesanato", y: 1, t: 20, xp: 25, m: { "Madeira Macia": 8, "Barbante": 3, "Tecido Reforçado": 3, "Tira de Couro": 4, "Pele Curtida de Cervo": 2 }, p: [40, 45] },
+  "Caixa de Munição de Flechas": { c: "Artesanato", y: 2, t: 12, xp: 15, m: { "Galho de Árvore": 16, "Pena de Ave": 20, "Fibra": 10, "Lingote de Ferro": 2, "Barbante": 2 }, p: null },
+  "Acampamento": { c: "Artesanato", y: 1, t: 25, xp: 25, m: { "Madeira Dura": 6, "Tábua": 4, "Tecido Reforçado": 3, "Barbante": 2, "Tira de Couro": 2 }, p: [125, 150] },
+  "Caixa de Transporte de Animal": { c: "Artesanato", y: 1, t: 18, xp: 18, m: { "Tábua": 4, "Tecido Reforçado": 2, "Tira de Couro": 3, "Parafuso": 2 }, p: [15, 20] },
+  "Mochila 5kg": { c: "Artesanato", y: 1, t: 20, xp: 20, m: { "Tecido Reforçado": 2, "Tira de Couro": 4, "Barbante": 1, "Pele Curtida de Coelho": 1, "Pele Curtida de Cervo": 1 }, p: [20, 23] },
+  "Mochila 10kg": { c: "Artesanato", y: 1, t: 30, xp: 30, m: { "Mochila 5kg": 1, "Tecido Reforçado": 3, "Tira de Couro": 6, "Pele Curtida de Cabra": 1, "Pele Curtida de Carneiro": 1, "Pele Curtida de Castor": 1 }, p: [40, 46] },
+  "Curtimento": { c: "Artesanato", y: 1, t: 35, xp: 35, m: { "Tábua": 8, "Argila": 6, "Minério de Carvão": 4, "Tecido Reforçado": 2, "Parafuso": 4 }, p: [23, 26] },
+  "Armadilha de Caça Lendária": { c: "Artesanato", y: 1, t: 45, xp: 45, m: { "Lingote de Ferro": 10, "Cabo Reforçado": 2, "Parafuso": 8, "Tira de Couro": 4 }, p: [59, 68] }
+};
+const nomesDe = cat => Object.keys(R).filter(n => R[n].c === cat).sort(ptSort);
+const matsTxt = r => Object.entries(r.m).map(([k, v]) => k + " x" + v).join(", ");
+
+function calcular(item, q) {
+  const ordem = [], visto = new Set();
+  (function dfs(n) { if (visto.has(n) || !R[n]) return; visto.add(n); for (const k in R[n].m) dfs(k); ordem.push(n); })(item);
+  ordem.reverse();
+  const precisa = { [item]: q }, etapas = [];
+  for (const n of ordem) {
+    const r = R[n], crafts = Math.ceil(precisa[n] / r.y);
+    etapas.push({ n, precisa: precisa[n], crafts, prod: crafts * r.y, t: crafts * r.t, xp: crafts * r.xp, consumo: Object.entries(r.m).map(([k, v]) => ({ nome: k, qtd: crafts * v, comp: !!R[k] })) });
+    for (const k in r.m) precisa[k] = (precisa[k] || 0) + crafts * r.m[k];
+  }
+  etapas.forEach(e => { e.usos = etapas.filter(p => R[p.n].m[e.n]).map(p => ({ nome: p.n, qtd: p.crafts * R[p.n].m[e.n] })); });
+  const brutos = Object.keys(precisa).filter(k => !R[k]).sort(ptSort).map(k => ({ nome: k, qtd: precisa[k] }));
+  return { etapas, brutos, tempo: etapas.reduce((s, e) => s + e.t, 0), xp: etapas.reduce((s, e) => s + e.xp, 0) };
+}
+
+let cat = "Componentes", atual = null, db = null;
+
+function montarCategoria() {
+  const sel = $("item"); sel.textContent = "";
+  nomesDe(cat).forEach(n => { const o = el("option", n); o.value = n; sel.appendChild(o); });
+  if (cat === "Componentes") sel.value = "Saco para Ração";
+  $("tituloReceitas").textContent = "Receitas de " + cat;
+  const l = $("lista"); l.textContent = "";
+  nomesDe(cat).forEach(n => {
+    const r = R[n], tr = el("tr");
+    tr.appendChild(el("td", n)); tr.appendChild(el("td", matsTxt(r), "w"));
+    tr.appendChild(el("td", r.y + "x", "n")); tr.appendChild(el("td", mmss(r.t), "n")); tr.appendChild(el("td", String(r.xp), "n"));
+    tr.appendChild(el("td", r.p ? money(r.p[0]) : "—", "n")); tr.appendChild(el("td", r.p ? money(r.p[1]) : "—", "n"));
+    l.appendChild(tr);
+  });
+}
+
+function renderCadeia(c) {
+  const fim = c.etapas[0];
+  const ing = fim.consumo.filter(x => x.comp).map(x => fmt(x.qtd) + " " + x.nome);
+  const junta = ing.length > 1 ? ing.slice(0, -1).join(", ") + " e " + ing[ing.length - 1] : ing[0];
+  $("resumoCadeia").textContent = fmt(c.q) + " " + c.item + (ing.length
+    ? " utilizam " + junta + ", que são crafts dependentes. Os materiais de cada um já estão calculados abaixo."
+    : " não dependem de outros crafts: usam apenas matéria-prima.");
+  const box = $("cadeia"); box.textContent = "";
+  c.etapas.forEach((e, i) => {
+    const b = el("div", null, "bloco" + (i === 0 ? " final" : ""));
+    b.appendChild(el("h3", (i === 0 ? "Item final: " : "") + fmt(e.precisa) + " " + e.n));
+    const sobra = e.prod - e.precisa;
+    let info = fmt(e.crafts) + " crafts · rende " + fmt(e.prod) + (sobra ? " (sobram " + fmt(sobra) + ")" : "");
+    if (e.usos && e.usos.length) info += " · usado em " + e.usos.map(u => u.nome + " (" + fmt(u.qtd) + ")").join(", ");
+    b.appendChild(el("div", info, "info"));
+    b.appendChild(el("div", "Materiais gastos nestes crafts:", "info"));
+    const ul = el("ul");
+    e.consumo.forEach(x => ul.appendChild(el("li", fmt(x.qtd) + " " + x.nome + (x.comp ? " (componente)" : ""), x.comp ? "comp" : "")));
+    b.appendChild(ul); box.appendChild(b);
+  });
+}
+
+function renderCalc() {
+  const item = $("item").value, r = R[item], n = Math.floor(Number($("qtd").value));
+  const q = $("modo").value === "crafts" ? n * r.y : n; // itens desejados
+  $("receita").textContent = "Receita: " + Object.entries(r.m).map(([k, v]) => k + " x" + v).join(" + ") + " → rende " + r.y + ".";
+  if (!(q >= 1 && q <= 10000000)) {
+    atual = null; ["mats", "steps", "cadeia", "resumoCadeia"].forEach(i => $(i).textContent = ""); ["tempo", "exp", "unit", "total"].forEach(i => $(i).textContent = "—");
+    $("faixa").textContent = ""; $("salvar").disabled = true; return;
+  }
+  const c = atual = { item, q, ...calcular(item, q) };
+  $("receita").textContent += " Pedido: " + fmt(q) + " " + item + " = " + fmt(c.etapas[0].crafts) + " crafts."; 
+  const tipo = $("tipoPreco").value, unit = r.p ? r.p[tipo === "min" ? 0 : 1] : null;
+  c.tipo = tipo; c.unit = unit; c.total = unit == null ? null : unit * q;
+  $("salvar").disabled = !db;
+  const mats = $("mats"); mats.textContent = "";
+  c.brutos.forEach(b => { const tr = el("tr"); tr.appendChild(el("td", b.nome)); tr.appendChild(el("td", fmt(b.qtd), "n big")); mats.appendChild(tr); });
+  const st = $("steps"); st.textContent = "";
+  c.etapas.forEach(e => {
+    const tr = el("tr");
+    [e.n, fmt(e.precisa), fmt(e.crafts), fmt(e.prod), fmt(e.prod - e.precisa)].forEach((v, i) => tr.appendChild(el("td", v, i ? "n" : "")));
+    st.appendChild(tr);
+  });
+  renderCadeia(c);
+  $("tempo").textContent = tempoFmt(c.tempo); $("exp").textContent = fmt(c.xp);
+  $("unit").textContent = unit == null ? "sem preço" : money(unit);
+  $("total").textContent = c.total == null ? "—" : money(c.total);
+  $("faixa").textContent = r.p ? "Faixa para " + fmt(q) + ": " + money(r.p[0] * q) + " (mínimo) a " + money(r.p[1] * q) + " (máximo)." : "Este item não consta na tabela de preços.";
+}
+
+$("item").addEventListener("change", renderCalc);
+$("modo").addEventListener("change", renderCalc);
+$("qtd").addEventListener("input", renderCalc);
+$("tipoPreco").addEventListener("change", renderCalc);
+document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { $("qtd").value = b.dataset.q; renderCalc(); });
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b));
+  const t = b.dataset.tab;
+  $("tab-calc").hidden = t === "ped"; $("tab-ped").hidden = t !== "ped";
+  if (t !== "ped" && t !== cat) { cat = t; montarCategoria(); renderCalc(); }
+});
+
+const SUPABASE_URL = "https://enpbwyfxssccrfxizali.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_kjr1UQ5880xklJRFfqKHxw_iFgvmw1W";
+
+const configurado = !SUPABASE_URL.startsWith("COLE") && !SUPABASE_ANON_KEY.startsWith("COLE");
+const sb = configurado && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+let usuario = null, admin = false;
+
+function setStatus(t, err) { const s = $("status"); s.textContent = t; s.style.color = err ? "var(--danger)" : ""; }
+function setAuthMsg(t, err) { const s = $("authMsg"); s.textContent = t; s.style.color = err ? "var(--danger)" : ""; }
+
+async function entrar(criar) {
+  if (!sb) return;
+  const email = $("email").value.trim(), senha = $("senha").value;
+  if (!email || senha.length < 6) { setAuthMsg("Informe o e-mail e uma senha de pelo menos 6 caracteres.", true); return; }
+  setAuthMsg(criar ? "Criando conta…" : "Entrando…");
+  const { data, error } = criar ? await sb.auth.signUp({ email, password: senha }) : await sb.auth.signInWithPassword({ email, password: senha });
+  if (error) { setAuthMsg(error.message, true); return; }
+  if (criar && !data.session) setAuthMsg("Conta criada. Confirme o e-mail que enviamos e depois clique em Entrar.");
+}
+$("btnEntrar").onclick = () => entrar(false);
+$("btnCriar").onclick = () => entrar(true);
+$("senha").addEventListener("keydown", e => { if (e.key === "Enter") entrar(false); });
+$("sair").onclick = () => sb && sb.auth.signOut();
+$("verTodos").addEventListener("change", carregar);
+
+async function aplicarSessao(session) {
+  usuario = session ? session.user : null; admin = false;
+  $("auth").hidden = !!usuario; $("app").hidden = !usuario; $("userbar").hidden = !usuario;
+  if (!usuario) { db = null; $("pedidos").textContent = ""; $("senha").value = ""; return; }
+  db = sb; $("quem").textContent = usuario.email;
+  const { data } = await sb.from("admins").select("user_id").eq("user_id", usuario.id).maybeSingle();
+  admin = !!data; $("adminbox").hidden = !admin; $("verTodos").checked = admin;
+  renderCalc(); carregar();
+}
+
+$("salvar").onclick = async () => {
+  if (!atual || !sb || !usuario) return;
+  $("salvar").disabled = true;
+  const { error } = await sb.from("pedidos").insert({
+    item: atual.item, categoria: cat, quantidade: atual.q,
+    cliente: $("cliente").value.trim().slice(0, 60), postal: $("postal").value.trim().slice(0, 30),
+    observacoes: $("obs").value.trim().slice(0, 500), data_entrega: $("entrega").value || null,
+    tipo_preco: atual.tipo, preco_unit: atual.unit == null ? 0 : atual.unit, total: atual.total == null ? 0 : atual.total,
+    materiais: atual.brutos.map(b => ({ nome: b.nome, qtd: b.qtd })), tempo: atual.tempo
+  });
+  if (error) setStatus("Não foi possível salvar: " + error.message, true);
+  else { ["cliente", "postal", "obs", "entrega"].forEach(i => $(i).value = ""); setStatus("Encomenda registrada no livro."); carregar(); }
+  renderCalc();
+};
+
+async function carregar() {
+  if (!sb || !usuario) return;
+  let q = sb.from("pedidos").select("*").order("criado_em", { ascending: false });
+  if (!(admin && $("verTodos").checked)) q = q.eq("user_id", usuario.id);
+  const { data, error } = await q;
+  if (error) { $("vazio").hidden = false; $("tabela").hidden = true; $("totalcard").hidden = true; $("vazio").textContent = "Erro ao carregar pedidos: " + error.message; return; }
+  listar(data || []);
+}
+
+function listar(docs) {
+  $("cnt").textContent = docs.length ? "(" + docs.length + ")" : "";
+  $("vazio").hidden = docs.length > 0; $("tabela").hidden = docs.length === 0; $("totalcard").hidden = docs.length === 0;
+  if (!docs.length) { $("vazio").textContent = "Nenhum pedido registrado ainda."; return; }
+  const verTodos = admin && $("verTodos").checked;
+  const tb = $("pedidos"); tb.textContent = "";
+  const tot = {}; let soma = 0;
+  for (const p of docs) {
+    const mats = Array.isArray(p.materiais) ? p.materiais : [], total = Number(p.total) || 0;
+    const tr = el("tr");
+    tr.appendChild(el("td", dataBR(p.data_entrega)));
+    tr.appendChild(el("td", p.item || "—", "w"));
+    tr.appendChild(el("td", (p.cliente || "—") + (p.postal ? " · Postal " + p.postal : "") + (verTodos && p.usuario_email ? " (conta: " + p.usuario_email + ")" : ""), "w"));
+    tr.appendChild(el("td", fmt(p.quantidade || 0), "n"));
+    tr.appendChild(el("td", total ? money(total) + (p.tipo_preco === "max" ? " (máx.)" : " (mín.)") : "—", "n"));
+    tr.appendChild(el("td", mats.map(m => m.nome + " " + fmt(m.qtd || 0)).join(" · "), "w"));
+    tr.appendChild(el("td", p.observacoes || "—", "w"));
+    const td = el("td"), b = el("button", "Excluir", "link");
+    b.onclick = async () => {
+      if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Confirmar?"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Excluir"; }, 3000); return; }
+      const { error } = await sb.from("pedidos").delete().eq("id", p.id);
+      if (error) setStatus("Não foi possível excluir: " + error.message, true); else carregar();
+    };
+    td.appendChild(b); tr.appendChild(td); tb.appendChild(tr);
+    mats.forEach(m => { tot[m.nome] = (tot[m.nome] || 0) + (m.qtd || 0); });
+    soma += total;
+  }
+  $("totalvalor").textContent = "Valor somado dos pedidos: " + money(soma);
+  const tt = $("totais"); tt.textContent = "";
+  Object.keys(tot).sort(ptSort).forEach(k => { const tr = el("tr"); tr.appendChild(el("td", k)); tr.appendChild(el("td", fmt(tot[k]), "n big")); tt.appendChild(tr); });
+}
+
+montarCategoria(); renderCalc();
+if (!sb) {
+  setAuthMsg(configurado ? "Não foi possível carregar o Supabase. Verifique a conexão." : "Site ainda não configurado: preencha SUPABASE_URL e SUPABASE_ANON_KEY no início do código.", true);
+  $("btnEntrar").disabled = $("btnCriar").disabled = true;
+} else {
+  sb.auth.onAuthStateChange((evento, session) => { setTimeout(() => aplicarSessao(session), 0); });
+}
+</script>
+</body>
+</html>
