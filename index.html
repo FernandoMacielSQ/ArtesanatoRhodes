@@ -107,6 +107,7 @@ footer .orn{color:var(--brass);letter-spacing:.4em}
   <nav class="tabs">
     <button class="on" data-tab="Componentes">Componentes</button>
     <button data-tab="Artesanato">Artesanato</button>
+    <button data-tab="estoque">Estoque</button>
     <button data-tab="ped">Livro de Pedidos <span id="cnt"></span></button>
   </nav>
 
@@ -130,12 +131,12 @@ footer .orn{color:var(--brass);letter-spacing:.4em}
       <div class="cadeia" id="cadeia"></div>
       <h2 style="margin-top:18px">Matéria-prima necessária</h2>
       <div class="wrap"><table>
-        <thead><tr><th>Material</th><th class="n">Quantidade</th><th class="n">Preço un.</th><th class="n">Custo</th></tr></thead>
+        <thead><tr><th>Material</th><th class="n">Precisa</th><th class="n">Em estoque</th><th class="n">A comprar</th><th class="n">Preço un.</th><th class="n">Custo</th><th class="n">Peso un. (kg)</th><th class="n">Peso a carregar</th></tr></thead>
         <tbody id="mats"></tbody>
       </table></div>
       <h2 style="margin-top:18px">Etapas da oficina</h2>
       <div class="wrap"><table>
-        <thead><tr><th>Item</th><th class="n">Precisa</th><th class="n">Crafts</th><th class="n">Produz</th><th class="n">Sobra</th></tr></thead>
+        <thead><tr><th>Item</th><th class="n">Precisa</th><th class="n">Em estoque</th><th class="n">A fabricar</th><th class="n">Crafts</th><th class="n">Produz</th><th class="n">Sobra</th></tr></thead>
         <tbody id="steps"></tbody>
       </table></div>
       <div class="stats">
@@ -149,6 +150,26 @@ footer .orn{color:var(--brass);letter-spacing:.4em}
       <p class="muted" id="faixa"></p>
       <p class="muted" id="avisoPreco"></p>
       <p class="muted">Tempo somado de todos os crafts em sequência, com o tempo da receita em mm:ss.</p>
+    </section>
+
+    <section class="card">
+      <h2>Estoque para esta produção</h2>
+      <p class="muted">Usa primeiro o que já está guardado e só depois calcula o que falta comprar ou fabricar.</p>
+      <div class="chips">
+        <button class="primary" id="descontar" disabled>Descontar do estoque</button>
+        <button id="reverter" disabled>Reverter última alteração</button>
+      </div>
+      <p class="muted" id="statusEstoque"></p>
+    </section>
+
+    <section class="card">
+      <h2>Peso e mochila</h2>
+      <div class="row">
+        <div><label for="capMochila">Capacidade da mochila (kg)</label><input id="capMochila" type="number" min="0" step="0.1" value="50"></div>
+      </div>
+      <p class="muted" id="pesoProducao"></p>
+      <p class="muted" id="pesoMax"></p>
+      <p class="muted">Considera só o que falta comprar: o que já está no estoque não precisa ser carregado. Preencha o peso de cada item na aba Estoque.</p>
     </section>
 
     <section class="card">
@@ -188,6 +209,17 @@ footer .orn{color:var(--brass);letter-spacing:.4em}
       <h2>Total de todos os pedidos</h2>
       <p class="muted" id="totalvalor"></p>
       <div class="wrap"><table><tbody id="totais"></tbody></table></div>
+    </section>
+  </div>
+
+  <div id="tab-estoque" hidden>
+    <section class="card">
+      <h2>Estoque</h2>
+      <p class="muted">Informe o peso unitário e a quantidade que você já tem guardada de cada item. O peso total é calculado sozinho. Os valores ficam salvos neste navegador.</p>
+      <div class="wrap"><table>
+        <thead><tr><th>Item</th><th>Tipo</th><th class="n">Peso un. (kg)</th><th class="n">Quantidade</th><th class="n">Peso total (kg)</th><th>Adicionar</th></tr></thead>
+        <tbody id="estoqueTabela"></tbody>
+      </table></div>
     </section>
   </div>
 </div>
@@ -245,12 +277,17 @@ function calcular(item, q) {
   ordem.reverse();
   const precisa = { [item]: q }, etapas = [];
   for (const n of ordem) {
-    const r = R[n], crafts = Math.ceil(precisa[n] / r.y);
-    etapas.push({ n, precisa: precisa[n], crafts, prod: crafts * r.y, t: crafts * r.t, xp: crafts * r.xp, consumo: Object.entries(r.m).map(([k, v]) => ({ nome: k, qtd: crafts * v, comp: !!R[k] })) });
+    const r = R[n], total = precisa[n];
+    const disp = estoqueDe(n).qtd, usado = Math.min(disp, total), faltante = total - usado;
+    const crafts = Math.ceil(faltante / r.y), prod = crafts * r.y;
+    etapas.push({ n, precisa: total, estoqueUsado: usado, faltante, crafts, prod, sobra: prod - faltante, t: crafts * r.t, xp: crafts * r.xp, consumo: Object.entries(r.m).map(([k, v]) => ({ nome: k, qtd: crafts * v, comp: !!R[k] })) });
     for (const k in r.m) precisa[k] = (precisa[k] || 0) + crafts * r.m[k];
   }
   etapas.forEach(e => { e.usos = etapas.filter(p => R[p.n].m[e.n]).map(p => ({ nome: p.n, qtd: p.crafts * R[p.n].m[e.n] })); });
-  const brutos = Object.keys(precisa).filter(k => !R[k]).sort(ptSort).map(k => ({ nome: k, qtd: precisa[k] }));
+  const brutos = Object.keys(precisa).filter(k => !R[k]).sort(ptSort).map(k => {
+    const total = precisa[k], disp = estoqueDe(k).qtd, usado = Math.min(disp, total), comprar = total - usado;
+    return { nome: k, qtd: total, estoqueUsado: usado, comprar, peso: estoqueDe(k).peso };
+  });
   return { etapas, brutos, tempo: etapas.reduce((s, e) => s + e.t, 0), xp: etapas.reduce((s, e) => s + e.xp, 0) };
 }
 
@@ -269,6 +306,70 @@ function montarCategoria() {
     tr.appendChild(el("td", r.p ? money(r.p[0]) : "—", "n")); tr.appendChild(el("td", r.p ? money(r.p[1]) : "—", "n"));
     l.appendChild(tr);
   });
+}
+
+const TODOS_ITENS = [...new Set([...Object.keys(R), ...Object.values(R).flatMap(r => Object.keys(r.m))])].sort(ptSort);
+let ESTOQUE = {};
+try { ESTOQUE = JSON.parse(localStorage.getItem("estoqueRhodes") || "{}") || {}; } catch (e) { ESTOQUE = {}; }
+const estoqueDe = n => ESTOQUE[n] || (ESTOQUE[n] = { peso: 0, qtd: 0 });
+const salvarEstoque = () => { try { localStorage.setItem("estoqueRhodes", JSON.stringify(ESTOQUE)); } catch (e) {} };
+let UNDO = [];
+function aplicarMudancas(changes, sinal) { changes.forEach(c => { const e = estoqueDe(c.nome); e.qtd = Math.max(0, e.qtd + sinal * c.delta); }); salvarEstoque(); }
+function registrarAcao(label, changes) { aplicarMudancas(changes, 1); UNDO.push({ label, changes }); $("reverter").disabled = false; renderEstoque(); renderCalc(); }
+function reverterUltima() {
+  const acao = UNDO.pop(); if (!acao) return;
+  aplicarMudancas(acao.changes, -1);
+  $("reverter").disabled = UNDO.length === 0;
+  $("statusEstoque").textContent = "Desfeito: " + acao.label;
+  renderEstoque(); renderCalc();
+}
+function renderEstoque() {
+  const tb = $("estoqueTabela"); tb.textContent = "";
+  TODOS_ITENS.forEach(n => {
+    const e = estoqueDe(n), tr = el("tr");
+    tr.appendChild(el("td", n, "w"));
+    tr.appendChild(el("td", R[n] ? R[n].c : "Matéria-prima"));
+    const tdTotal = el("td", fmt((e.peso || 0) * (e.qtd || 0)), "n");
+    const tdPeso = el("td"), ip = document.createElement("input");
+    ip.type = "number"; ip.min = "0"; ip.step = "0.01"; ip.value = e.peso || ""; ip.placeholder = "0,00"; ip.style.width = "90px";
+    ip.addEventListener("input", () => { e.peso = Number(ip.value) || 0; salvarEstoque(); tdTotal.textContent = fmt((e.peso || 0) * (e.qtd || 0)); renderCalc(); });
+    tdPeso.appendChild(ip); tr.appendChild(tdPeso);
+    const tdQtd = el("td"), iq = document.createElement("input");
+    iq.type = "number"; iq.min = "0"; iq.step = "1"; iq.value = e.qtd || ""; iq.placeholder = "0"; iq.style.width = "90px";
+    iq.addEventListener("input", () => { e.qtd = Math.max(0, Math.floor(Number(iq.value) || 0)); salvarEstoque(); tdTotal.textContent = fmt((e.peso || 0) * (e.qtd || 0)); renderCalc(); });
+    tdQtd.appendChild(iq); tr.appendChild(tdQtd);
+    tr.appendChild(tdTotal);
+    const tdAdd = el("td"), ia = document.createElement("input"), ba = el("button", "Adicionar");
+    ia.type = "number"; ia.min = "1"; ia.step = "1"; ia.placeholder = "qtd."; ia.style.width = "80px";
+    ba.onclick = () => {
+      const v = Math.floor(Number(ia.value)); if (!(v > 0)) return;
+      registrarAcao("Adição manual: " + n + " +" + fmt(v), [{ nome: n, delta: v }]);
+      ia.value = ""; $("statusEstoque").textContent = "Adicionado " + fmt(v) + " " + n + " ao estoque.";
+    };
+    tdAdd.appendChild(ia); tdAdd.appendChild(ba); tr.appendChild(tdAdd);
+    tb.appendChild(tr);
+  });
+}
+const EPS = 1e-6;
+function pesoComprar(item, q) { return calcular(item, q).brutos.reduce((s, b) => s + b.comprar * (b.peso || 0), 0); }
+function maxProduzivel(item, capKg) {
+  if (!(capKg > 0)) return 0;
+  if (pesoComprar(item, 1) > capKg + EPS) return 0;
+  let lo = 1, hi = 1;
+  while (hi < 10000000 && pesoComprar(item, hi) <= capKg + EPS) { lo = hi; hi *= 2; }
+  if (pesoComprar(item, hi) <= capKg + EPS) return hi;
+  while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (pesoComprar(item, mid) <= capKg + EPS) lo = mid; else hi = mid; }
+  return lo;
+}
+function renderPeso(c) {
+  const cap = Number($("capMochila").value) || 0;
+  const pesoNecessario = c.brutos.reduce((s, b) => s + b.comprar * (b.peso || 0), 0);
+  const semPeso = c.brutos.filter(b => b.comprar > 0 && !b.peso).map(b => b.nome);
+  const kg = v => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  $("pesoProducao").textContent = "Peso a carregar para esta encomenda (" + fmt(c.q) + " " + c.item + "): " + kg(pesoNecessario) + " kg" +
+    (cap ? " de " + kg(cap) + " kg da mochila (" + (pesoNecessario <= cap + EPS ? "cabe" : "não cabe, falta espaço para " + kg(pesoNecessario - cap) + " kg") + ")" : "") +
+    (semPeso.length ? ". Sem peso cadastrado (contado como 0 kg): " + semPeso.join(", ") + "." : "");
+  $("pesoMax").textContent = cap ? "Com essa mochila, você consegue carregar material para fabricar até " + fmt(maxProduzivel(c.item, cap)) + " unidades de " + c.item + "." : "Informe a capacidade da mochila para ver quantas unidades cabem.";
 }
 
 const PLANTAS = ["Fibra", "Algodão", "Milho", "Trigo"];
@@ -306,8 +407,8 @@ function renderCadeia(c) {
   c.etapas.forEach((e, i) => {
     const b = el("div", null, "bloco" + (i === 0 ? " final" : ""));
     b.appendChild(el("h3", (i === 0 ? "Item final: " : "") + fmt(e.precisa) + " " + e.n));
-    const sobra = e.prod - e.precisa;
-    let info = fmt(e.crafts) + " crafts · rende " + fmt(e.prod) + (sobra ? " (sobram " + fmt(sobra) + ")" : "");
+    let info = fmt(e.precisa) + " necessários" + (e.estoqueUsado ? ", " + fmt(e.estoqueUsado) + " já em estoque" : "") +
+      ", " + fmt(e.faltante) + " a fabricar · " + fmt(e.crafts) + " crafts · rende " + fmt(e.prod) + (e.sobra ? " (sobram " + fmt(e.sobra) + ")" : "");
     if (e.usos && e.usos.length) info += " · usado em " + e.usos.map(u => u.nome + " (" + fmt(u.qtd) + ")").join(", ");
     b.appendChild(el("div", info, "info"));
     b.appendChild(el("div", "Materiais gastos nestes crafts:", "info"));
@@ -323,26 +424,39 @@ function renderCalc() {
   $("receita").textContent = "Receita: " + Object.entries(r.m).map(([k, v]) => k + " x" + v).join(" + ") + " → rende " + r.y + ".";
   if (!(q >= 1 && q <= 10000000)) {
     atual = null; ["mats", "steps", "cadeia", "resumoCadeia"].forEach(i => $(i).textContent = ""); ["tempo", "exp", "unit", "total", "gasto", "real"].forEach(i => $(i).textContent = "—");
-    $("faixa").textContent = ""; $("avisoPreco").textContent = ""; $("salvar").disabled = true; return;
+    $("faixa").textContent = ""; $("avisoPreco").textContent = ""; $("pesoProducao").textContent = ""; $("pesoMax").textContent = "";
+    $("salvar").disabled = true; $("descontar").disabled = true; return;
   }
   const c = atual = { item, q, ...calcular(item, q) };
   $("receita").textContent += " Pedido: " + fmt(q) + " " + item + " = " + fmt(c.etapas[0].crafts) + " crafts."; 
   const tipo = $("tipoPreco").value, unit = r.p ? r.p[tipo === "min" ? 0 : 1] : null;
   c.tipo = tipo; c.unit = unit; c.total = unit == null ? null : unit * q;
   let gasto = 0; const semPreco = [];
-  c.brutos.forEach(b => { b.preco = precoDe(b.nome); b.custo = b.preco * b.qtd; gasto += b.custo; if (!b.preco) semPreco.push(b.nome); });
+  c.brutos.forEach(b => { b.preco = precoDe(b.nome); b.custo = b.preco * b.comprar; gasto += b.custo; if (!b.preco && b.comprar > 0) semPreco.push(b.nome); });
   c.gasto = gasto; c.real = c.total == null ? null : c.total - gasto;
   const fr = v => (v < 0 ? "-" : "") + money(Math.abs(v));
-  $("salvar").disabled = !db;
+  $("salvar").disabled = !db; $("descontar").disabled = false;
   const mats = $("mats"); mats.textContent = "";
-  c.brutos.forEach(b => { const tr = el("tr"); tr.appendChild(el("td", b.nome)); tr.appendChild(el("td", fmt(b.qtd), "n big")); tr.appendChild(el("td", b.preco ? money(b.preco) : "—", "n")); tr.appendChild(el("td", b.preco ? money(b.custo) : "—", "n")); mats.appendChild(tr); });
+  c.brutos.forEach(b => {
+    const tr = el("tr"), pesoCarregar = b.comprar * (b.peso || 0);
+    tr.appendChild(el("td", b.nome));
+    tr.appendChild(el("td", fmt(b.qtd), "n big"));
+    tr.appendChild(el("td", fmt(b.estoqueUsado), "n"));
+    tr.appendChild(el("td", fmt(b.comprar), "n big"));
+    tr.appendChild(el("td", b.preco ? money(b.preco) : "—", "n"));
+    tr.appendChild(el("td", b.comprar ? (b.preco ? money(b.custo) : "sem preço") : "—", "n"));
+    tr.appendChild(el("td", b.peso ? b.peso.toLocaleString("pt-BR") : "—", "n"));
+    tr.appendChild(el("td", b.comprar ? (b.peso ? pesoCarregar.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " kg" : "sem peso") : "—", "n"));
+    mats.appendChild(tr);
+  });
   const st = $("steps"); st.textContent = "";
   c.etapas.forEach(e => {
     const tr = el("tr");
-    [e.n, fmt(e.precisa), fmt(e.crafts), fmt(e.prod), fmt(e.prod - e.precisa)].forEach((v, i) => tr.appendChild(el("td", v, i ? "n" : "")));
+    [e.n, fmt(e.precisa), fmt(e.estoqueUsado), fmt(e.faltante), fmt(e.crafts), fmt(e.prod), fmt(e.sobra)].forEach((v, i) => tr.appendChild(el("td", v, i ? "n" : "")));
     st.appendChild(tr);
   });
   renderCadeia(c);
+  renderPeso(c);
   $("tempo").textContent = tempoFmt(c.tempo); $("exp").textContent = fmt(c.xp);
   $("unit").textContent = unit == null ? "sem preço" : money(unit);
   $("total").textContent = c.total == null ? "—" : money(c.total);
@@ -360,9 +474,24 @@ document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { $("qtd").
 document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === b));
   const t = b.dataset.tab;
-  $("tab-calc").hidden = t === "ped"; $("tab-ped").hidden = t !== "ped";
-  if (t !== "ped" && t !== cat) { cat = t; montarCategoria(); renderCalc(); }
+  $("tab-calc").hidden = t === "ped" || t === "estoque";
+  $("tab-ped").hidden = t !== "ped";
+  $("tab-estoque").hidden = t !== "estoque";
+  if (t === "estoque") renderEstoque();
+  if (t !== "ped" && t !== "estoque" && t !== cat) { cat = t; montarCategoria(); renderCalc(); }
 });
+$("reverter").onclick = reverterUltima;
+$("descontar").onclick = () => {
+  if (!atual) return;
+  const changes = [];
+  atual.etapas.forEach(e => { if (e.estoqueUsado > 0) changes.push({ nome: e.n, delta: -e.estoqueUsado }); });
+  atual.brutos.forEach(b => { if (b.estoqueUsado > 0) changes.push({ nome: b.nome, delta: -b.estoqueUsado }); });
+  if (!changes.length) { $("statusEstoque").textContent = "Nada em estoque foi usado nesta produção."; return; }
+  registrarAcao("Desconto de " + fmt(atual.q) + " " + atual.item, changes);
+  $("statusEstoque").textContent = "Estoque descontado para " + fmt(atual.q) + " " + atual.item + ".";
+};
+try { const capSalvo = localStorage.getItem("capMochilaRhodes"); if (capSalvo != null) $("capMochila").value = capSalvo; } catch (e) {}
+$("capMochila").addEventListener("input", () => { try { localStorage.setItem("capMochilaRhodes", $("capMochila").value); } catch (e) {} renderCalc(); });
 
 const SUPABASE_URL = "https://enpbwyfxssccrfxizali.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_kjr1UQ5880xklJRFfqKHxw_iFgvmw1W";
