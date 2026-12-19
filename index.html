@@ -74,6 +74,11 @@ footer .orn{color:var(--brass);letter-spacing:.4em}
 .bloco ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
 .bloco li{font-family:var(--type);font-size:.85rem;border:1px solid var(--line);padding:2px 8px;border-radius:2px}
 .bloco li.comp{border-color:var(--brass);color:var(--brass)}
+.precos{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 12px;margin-bottom:6px}
+.stats b.pos{color:#2f6f3f}
+.stats b.neg{color:var(--danger)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stats b.pos{color:#8fd19e}}
+:root[data-theme="dark"] .stats b.pos{color:#8fd19e}
 [hidden]{display:none!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -125,7 +130,7 @@ footer .orn{color:var(--brass);letter-spacing:.4em}
       <div class="cadeia" id="cadeia"></div>
       <h2 style="margin-top:18px">Matéria-prima necessária</h2>
       <div class="wrap"><table>
-        <thead><tr><th>Material</th><th class="n">Quantidade</th></tr></thead>
+        <thead><tr><th>Material</th><th class="n">Quantidade</th><th class="n">Preço un.</th><th class="n">Custo</th></tr></thead>
         <tbody id="mats"></tbody>
       </table></div>
       <h2 style="margin-top:18px">Etapas da oficina</h2>
@@ -137,9 +142,12 @@ footer .orn{color:var(--brass);letter-spacing:.4em}
         <div class="muted">Tempo total<br><b id="tempo">—</b></div>
         <div class="muted">EXP total<br><b id="exp">—</b></div>
         <div class="muted">Preço unitário<br><b id="unit">—</b></div>
-        <div class="muted">Valor total<br><b id="total">—</b></div>
+        <div class="muted">Valor total ganho<br><b id="total">—</b></div>
+        <div class="muted">Valor total gasto<br><b id="gasto">—</b></div>
+        <div class="muted">Ganho real<br><b id="real">—</b></div>
       </div>
       <p class="muted" id="faixa"></p>
+      <p class="muted" id="avisoPreco"></p>
       <p class="muted">Tempo somado de todos os crafts em sequência, com o tempo da receita em mm:ss.</p>
     </section>
 
@@ -155,7 +163,10 @@ footer .orn{color:var(--brass);letter-spacing:.4em}
     </section>
 
     <section class="card">
-      <h2 id="tituloReceitas">Receitas</h2>
+      <h2>Preço das matérias-primas</h2>
+      <p class="muted">Quanto você paga por unidade de matéria-prima. Plantações e Lã já vêm preenchidas. Preencha os demais para o ganho real ficar exato. Os valores ficam salvos neste navegador.</p>
+      <div class="precos" id="precos"></div>
+      <h2 id="tituloReceitas" style="margin-top:18px">Receitas</h2>
       <div class="wrap"><table>
         <thead><tr><th>Item</th><th>Materiais</th><th class="n">Rende</th><th class="n">Tempo</th><th class="n">EXP</th><th class="n">Mín.</th><th class="n">Máx.</th></tr></thead>
         <tbody id="lista"></tbody>
@@ -260,6 +271,30 @@ function montarCategoria() {
   });
 }
 
+const PLANTAS = ["Fibra", "Algodão", "Milho", "Trigo"];
+const PRECO_PADRAO = { "Lã": 0.65 }; PLANTAS.forEach(p => { PRECO_PADRAO[p] = 0.19; });
+const BRUTOS = [...new Set(Object.values(R).flatMap(r => Object.keys(r.m)))].filter(k => !R[k]).sort(ptSort);
+let PRECO = {};
+try { PRECO = JSON.parse(localStorage.getItem("precosBrutos") || "{}") || {}; } catch (e) { PRECO = {}; }
+const precoDe = n => (n in PRECO ? Number(PRECO[n]) : (PRECO_PADRAO[n] || 0)) || 0;
+const salvarPrecos = () => { try { localStorage.setItem("precosBrutos", JSON.stringify(PRECO)); } catch (e) {} };
+function montarPrecos() {
+  const box = $("precos"); box.textContent = "";
+  const campo = (rotulo, valor, aoMudar) => {
+    const d = el("div"), i = el("input");
+    i.type = "number"; i.min = "0"; i.step = "0.01"; i.placeholder = "0,00"; i.value = valor;
+    i.addEventListener("input", () => aoMudar(i.value));
+    d.appendChild(el("label", rotulo)); d.appendChild(i); box.appendChild(d); return i;
+  };
+  campo("Plantações (todas: " + PLANTAS.join(", ") + ")", precoDe("Fibra"), v => {
+    PLANTAS.forEach(p => { PRECO[p] = Number(v) || 0; });
+    box.querySelectorAll("input[data-p]").forEach(x => { if (PLANTAS.includes(x.dataset.p)) x.value = v; });
+    salvarPrecos(); renderCalc();
+  });
+  BRUTOS.forEach(n => { const i = campo(n, precoDe(n) || "", v => { PRECO[n] = Number(v) || 0; salvarPrecos(); renderCalc(); }); i.dataset.p = n; });
+}
+montarPrecos();
+
 function renderCadeia(c) {
   const fim = c.etapas[0];
   const ing = fim.consumo.filter(x => x.comp).map(x => fmt(x.qtd) + " " + x.nome);
@@ -287,16 +322,20 @@ function renderCalc() {
   const q = $("modo").value === "crafts" ? n * r.y : n; // itens desejados
   $("receita").textContent = "Receita: " + Object.entries(r.m).map(([k, v]) => k + " x" + v).join(" + ") + " → rende " + r.y + ".";
   if (!(q >= 1 && q <= 10000000)) {
-    atual = null; ["mats", "steps", "cadeia", "resumoCadeia"].forEach(i => $(i).textContent = ""); ["tempo", "exp", "unit", "total"].forEach(i => $(i).textContent = "—");
-    $("faixa").textContent = ""; $("salvar").disabled = true; return;
+    atual = null; ["mats", "steps", "cadeia", "resumoCadeia"].forEach(i => $(i).textContent = ""); ["tempo", "exp", "unit", "total", "gasto", "real"].forEach(i => $(i).textContent = "—");
+    $("faixa").textContent = ""; $("avisoPreco").textContent = ""; $("salvar").disabled = true; return;
   }
   const c = atual = { item, q, ...calcular(item, q) };
   $("receita").textContent += " Pedido: " + fmt(q) + " " + item + " = " + fmt(c.etapas[0].crafts) + " crafts."; 
   const tipo = $("tipoPreco").value, unit = r.p ? r.p[tipo === "min" ? 0 : 1] : null;
   c.tipo = tipo; c.unit = unit; c.total = unit == null ? null : unit * q;
+  let gasto = 0; const semPreco = [];
+  c.brutos.forEach(b => { b.preco = precoDe(b.nome); b.custo = b.preco * b.qtd; gasto += b.custo; if (!b.preco) semPreco.push(b.nome); });
+  c.gasto = gasto; c.real = c.total == null ? null : c.total - gasto;
+  const fr = v => (v < 0 ? "-" : "") + money(Math.abs(v));
   $("salvar").disabled = !db;
   const mats = $("mats"); mats.textContent = "";
-  c.brutos.forEach(b => { const tr = el("tr"); tr.appendChild(el("td", b.nome)); tr.appendChild(el("td", fmt(b.qtd), "n big")); mats.appendChild(tr); });
+  c.brutos.forEach(b => { const tr = el("tr"); tr.appendChild(el("td", b.nome)); tr.appendChild(el("td", fmt(b.qtd), "n big")); tr.appendChild(el("td", b.preco ? money(b.preco) : "—", "n")); tr.appendChild(el("td", b.preco ? money(b.custo) : "—", "n")); mats.appendChild(tr); });
   const st = $("steps"); st.textContent = "";
   c.etapas.forEach(e => {
     const tr = el("tr");
@@ -307,7 +346,10 @@ function renderCalc() {
   $("tempo").textContent = tempoFmt(c.tempo); $("exp").textContent = fmt(c.xp);
   $("unit").textContent = unit == null ? "sem preço" : money(unit);
   $("total").textContent = c.total == null ? "—" : money(c.total);
-  $("faixa").textContent = r.p ? "Faixa para " + fmt(q) + ": " + money(r.p[0] * q) + " (mínimo) a " + money(r.p[1] * q) + " (máximo)." : "Este item não consta na tabela de preços.";
+  $("gasto").textContent = money(c.gasto);
+  const rb = $("real"); rb.textContent = c.real == null ? "—" : fr(c.real); rb.className = c.real == null ? "" : (c.real >= 0 ? "pos" : "neg");
+  $("avisoPreco").textContent = semPreco.length ? "Atenção: sem preço cadastrado (contados como $0,00): " + semPreco.join(", ") + ". O ganho real fica acima do verdadeiro até você preencher esses preços em “Preço das matérias-primas”, mais abaixo." : "";
+  $("faixa").textContent = r.p ? "Faixa para " + fmt(q) + ": " + money(r.p[0] * q) + " (mínimo) a " + money(r.p[1] * q) + " (máximo). Ganho real: " + fr(r.p[0] * q - c.gasto) + " (mínimo) a " + fr(r.p[1] * q - c.gasto) + " (máximo)." : "Este item não consta na tabela de preços, então não há valor de venda para calcular o ganho.";
 }
 
 $("item").addEventListener("change", renderCalc);
